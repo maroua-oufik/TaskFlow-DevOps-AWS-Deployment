@@ -1,0 +1,109 @@
+stages:
+  - lint
+  - test
+  - build
+  - push
+  - deploy
+
+# Pipeline triggered on every push
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+
+default:
+  image: node:22-alpine
+
+variables:
+  NPM_CONFIG_CACHE: "$CI_PROJECT_DIR/.npm"
+  BACKEND_IMAGE: "$CI_REGISTRY_IMAGE/backend"
+  FRONTEND_IMAGE: "$CI_REGISTRY_IMAGE/frontend"
+
+# Templates
+.npm_cache:
+  cache:
+    key: npm-$CI_COMMIT_REF_SLUG
+    paths:
+      - .npm/
+
+.docker:
+  image: docker:26
+  services:
+    - docker:26-dind
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+
+# Stage 1: lint 
+lint-backend:
+  stage: lint
+  extends: .npm_cache
+  script:
+    - npm --prefix backend ci --prefer-offline
+    - npm --prefix backend run lint
+
+lint-frontend:
+  stage: lint
+  extends: .npm_cache
+  script:
+    - npm --prefix frontend ci --prefer-offline
+    - npm --prefix frontend run lint
+
+# Stage 2: tests
+test-backend:
+  stage: test
+  extends: .npm_cache
+  script:
+    - npm --prefix backend ci --prefer-offline
+    - npm --prefix backend test
+
+test-frontend:
+  stage: test
+  extends: .npm_cache
+  script:
+    - npm --prefix frontend ci --prefer-offline
+    - npm --prefix frontend test
+
+# Stage 3: build Docker images
+build-images:
+  stage: build
+  extends: .docker
+  script:
+    - docker build -t "$BACKEND_IMAGE:$CI_COMMIT_SHORT_SHA" ./backend
+    - docker build -t "$FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA" ./frontend
+    - docker save -o images.tar "$BACKEND_IMAGE:$CI_COMMIT_SHORT_SHA" "$FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA"
+  artifacts:
+    paths:
+      - images.tar
+    expire_in: 1 hour
+
+# Stage 4 : push to the GitLab Container Registry
+push-images:
+  stage: push
+  extends: .docker
+  needs:
+    - build-images
+  script:
+    - docker load -i images.tar
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker push "$BACKEND_IMAGE:$CI_COMMIT_SHORT_SHA"
+    - docker push "$FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA"
+    - |
+      if [ "$CI_COMMIT_BRANCH" = "$CI_DEFAULT_BRANCH" ]; then
+        docker tag "$BACKEND_IMAGE:$CI_COMMIT_SHORT_SHA" "$BACKEND_IMAGE:latest"
+        docker tag "$FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA" "$FRONTEND_IMAGE:latest"
+        docker push "$BACKEND_IMAGE:latest"
+        docker push "$FRONTEND_IMAGE:latest"
+      fi
+
+# Stage 5 : deploy
+deploy:
+  stage: deploy
+  extends: .docker
+  script:
+    - echo "Étape de déploiement à compléter"
+  environment:
+    name: production
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: on_success
+    - when: manual
+      allow_failure: true
