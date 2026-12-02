@@ -107,8 +107,14 @@ deploy:
     - ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
 
   script:
-    - ssh -i "$SSH_PRIVATE_KEY" -o BatchMode=yes "$EC2_USER@$EC2_HOST" 'echo "Connexion SSH réussie"; hostname'
-
+  - apk add --no-cache openssh-client
+  - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+  - tr -d '\r' < "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+  - echo >> ~/.ssh/id_rsa
+  - chmod 400 ~/.ssh/id_rsa
+  - ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
+  - ssh -i ~/.ssh/id_rsa -o BatchMode=yes "$EC2_USER@$EC2_HOST" 'echo "Connexion SSH réussie"; hostname'
+  
   environment:
     name: production
 
