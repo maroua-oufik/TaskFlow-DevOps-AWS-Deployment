@@ -3,6 +3,9 @@ dist/
 .env
 *.log
 .DS_Store
-
 .npm/
 images.tar
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfvars

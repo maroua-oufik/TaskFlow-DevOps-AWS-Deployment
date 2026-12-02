@@ -101,20 +101,22 @@ deploy:
 
   before_script:
     - apk add --no-cache openssh-client
-    - mkdir -p ~/.ssh
-    - chmod 700 ~/.ssh
-    - chmod 400 "$SSH_PRIVATE_KEY"
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    - tr -d '\r' < "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+    - echo >> ~/.ssh/id_rsa
+    - chmod 400 ~/.ssh/id_rsa
     - ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
 
   script:
-  - apk add --no-cache openssh-client
-  - mkdir -p ~/.ssh && chmod 700 ~/.ssh
-  - tr -d '\r' < "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
-  - echo >> ~/.ssh/id_rsa
-  - chmod 400 ~/.ssh/id_rsa
-  - ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
-  - ssh -i ~/.ssh/id_rsa -o BatchMode=yes "$EC2_USER@$EC2_HOST" 'echo "Connexion SSH réussie"; hostname'
-  
+    # 1. Préparer le répertoire distant
+    - ssh -i ~/.ssh/id_rsa -o BatchMode=yes "$EC2_USER@$EC2_HOST" 'mkdir -p ~/taskflow/backend/sql'
+
+    # 2. Transférer docker-compose.yml
+    - scp -i ~/.ssh/id_rsa docker-compose.yml "$EC2_USER@$EC2_HOST:~/taskflow/"
+
+    # 3. Transférer le script SQL
+    - scp -i ~/.ssh/id_rsa backend/sql/init.sql "$EC2_USER@$EC2_HOST:~/taskflow/backend/sql/"
+
   environment:
     name: production
 
