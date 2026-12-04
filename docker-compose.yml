@@ -1,12 +1,14 @@
-x-backend-image: &backend-image ${BACKEND_IMAGE:-taskflow-backend:local}
-x-frontend-image: &frontend-image ${FRONTEND_IMAGE:-taskflow-frontend:local}
+x-backend-image: &backend-image registry.gitlab.com/maroua-oufik/taskflow-devops/backend:30917edb
+x-frontend-image: &frontend-image registry.gitlab.com/maroua-oufik/taskflow-devops/frontend:30917edb
 services:
   db:
     image: mysql:8.0
     container_name: mysql_db
     environment:
-      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
       MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
     volumes:
       - db_data:/var/lib/mysql
       - ./backend/sql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro

@@ -1,101 +1,329 @@
-# TaskFlow — Task Manager (React + Node.js + MySQL)
+ # TaskFlow – DevOps & AWS Deployment
 
-Application web de gestion de tâches : ajouter, consulter, marquer « à faire / terminée » et supprimer. Interface en français, API REST et stockage MySQL.
+A full-stack task management application deployed on AWS using Terraform, Docker, and GitLab CI/CD.
 
-## Prérequis (sans Docker)
+This project demonstrates the implementation of a cloud infrastructure, containerization, CI/CD automation, and application deployment on AWS.
 
-- Node.js 18 ou supérieur (LTS recommandé)
-- MySQL Server 8+ installé et démarré
-- npm (fourni avec Node.js)
+## Table of Contents
 
-## 1. Préparer la base MySQL
+- [Project Overview](#project-overview)
+- [Architecture](#architecture)
+- [Technologies](#technologies)
+- [AWS Infrastructure](#aws-infrastructure)
+- [CI/CD Pipeline](#cicd-pipeline)
+- [Application Deployment](#application-deployment)
+- [Getting Started](#getting-started)
+- [Environment Variables](#environment-variables)
+- [Security Considerations](#security-considerations)
+- [Cleanup](#cleanup)
+- [What I Learned](#what-i-learned)
 
-Ouvrez MySQL Workbench ou un terminal MySQL et exécutez le contenu de `backend/sql/init.sql`.
+## Project Overview
 
-Exemple en terminal :
+TaskFlow is a task management application built with the MERN-style architecture (React, Node.js, Express, and MySQL).
 
-```bash
-mysql -u root -p < backend/sql/init.sql
-```
+The main objective of this project was to go beyond application development and implement a complete DevOps workflow, from infrastructure provisioning to cloud deployment.
 
-Si votre compte MySQL n'a pas de mot de passe, retirez `-p`.
+### Main objectives
 
-## 2. Configurer la connexion
+- Provision AWS infrastructure using Terraform.
+- Containerize the application using Docker.
+- Orchestrate services using Docker Compose.
+- Automate code validation and image building with GitLab CI/CD.
+- Store Docker images in GitLab Container Registry.
+- Deploy the application on an AWS EC2 instance.
+- Configure communication between the frontend, backend, and database.
 
-Copiez `backend/.env.example` vers `backend/.env`, puis renseignez les identifiants MySQL :
+## Architecture
 
-```env
-PORT=5000
-DB_HOST=localhost
-DB_PORT=3306
-DB_USER=root
-DB_PASSWORD=votre_mot_de_passe
-DB_NAME=task_manager
-```
+The application runs on AWS EC2 using Docker Compose.
 
-Pour le lancement local, gardez `DB_HOST=localhost`. Ne partagez jamais le fichier `.env`.
-
-## 3. Installer et lancer
-
-À la racine du projet :
-
-```bash
-npm install
-npm run dev
-```
-
-- Interface React : http://localhost:5173
-- API Node.js : http://localhost:5000
-- Vérification API + MySQL : http://localhost:5000/api/health
-
-Arrêtez le serveur avec `Ctrl + C`.
-
-## 4. Vérifier le fonctionnement
-
-Ouvrez l'interface, ajoutez une tâche, cochez-la pour la terminer, puis supprimez-la. Actualisez la page : les tâches restent enregistrées dans MySQL.
-
-La route `/api/health` doit renvoyer un résultat semblable à :
-
-```json
-{"status":"ok","database":"connected","message":"API accessible"}
-```
-
-## 5. Mise en ligne sur Internet
-
-Le projet est prêt pour un hébergement Node.js avec une base MySQL accessible depuis Internet (par exemple un hébergeur Node.js et un service MySQL managé). Aucun Docker n'est nécessaire.
-
-1. Créez une base MySQL chez un hébergeur et exécutez `backend/sql/init.sql` dessus.
-2. Déployez le dépôt du projet sur un hébergeur Node.js.
-3. Configurez les variables d'environnement du service backend : `NODE_ENV=production`, `PORT` (fourni par l'hébergeur), `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`.
-4. Commande de build : `npm install && npm run build`
-5. Commande de démarrage : `npm start`
-6. Vérifiez `https://VOTRE-DOMAINE/api/health`. Le résultat doit indiquer `status: ok` et `database: connected`.
-
-En production, Express sert automatiquement le build React et l'API sous le même domaine. Configurez le service pour exécuter les commandes à la racine du projet. Autorisez les connexions réseau du serveur applicatif vers votre base MySQL, et limitez l'accès MySQL aux adresses nécessaires.
-
-**Important :** le ZIP contient le code et les instructions, mais ne peut pas publier l'application à votre place. La mise en ligne réelle nécessite vos comptes d'hébergement, une base MySQL distante et leurs identifiants. Une fois déployée, l'URL HTTPS permettra de confirmer l'accessibilité depuis Internet.
-
-## Structure
+### Infrastructure architecture
 
 ```text
-task-manager-react-node-mysql/
-├── backend/
-│   ├── src/          # API Express + connexion MySQL
-│   ├── sql/          # Création de la base et de la table
-│   └── .env.example
-├── frontend/
-│   ├── src/          # Interface React
-│   └── .env.example
-├── package.json
-└── README.md
+                         Internet
+                            |
+                     Internet Gateway
+                            |
+                     Public Subnet
+                            |
+                       EC2 Instance
+                            |
+                     Docker Compose
+                            |
+              +-------------+-------------+
+              |             |             |
+           Nginx         Backend        MySQL
+          Frontend      Express API     Database
+              |             |
+              +-------------+
 ```
 
-## API
+The AWS infrastructure also includes a private subnet, NAT Gateway, route tables, and an Elastic IP for the NAT Gateway.
 
-| Méthode | Route | Action |
-|---|---|---|
-| GET | `/api/tasks` | Lister les tâches |
-| POST | `/api/tasks` | Ajouter une tâche |
-| PATCH | `/api/tasks/:id/status` | Modifier le statut (`todo` ou `done`) |
-| DELETE | `/api/tasks/:id` | Supprimer une tâche |
-| GET | `/api/health` | Vérifier l'API et MySQL |
+### Application services
+
+| Service | Description |
+|---|---|
+| Frontend | React application served by Nginx |
+| Backend | Node.js and Express REST API |
+| Database | MySQL 8.0 |
+| Nginx | Serves the frontend and proxies API requests |
+| Docker Compose | Orchestrates application containers |
+
+## Technologies
+
+### Cloud & Infrastructure
+- AWS
+- Amazon EC2
+- Amazon VPC
+- Public and Private Subnets
+- Internet Gateway
+- NAT Gateway
+- Route Tables
+- Elastic IP
+- Terraform
+
+### DevOps
+- Docker
+- Docker Compose
+- GitLab CI/CD
+- GitLab Container Registry
+- Linux (Amazon Linux 2023)
+- SSH
+
+### Application
+- React
+- Vite
+- Node.js
+- Express.js
+- MySQL
+- Nginx
+
+## AWS Infrastructure
+
+The infrastructure is provisioned using Terraform.
+
+The main resources include:
+
+- VPC with CIDR block `10.0.0.0/16`
+- Public subnet: `10.0.1.0/24`
+- Private subnet: `10.0.2.0/24`
+- Internet Gateway
+- Public and private route tables
+- NAT Gateway
+- Elastic IP
+- EC2 instance
+
+Terraform manages the infrastructure lifecycle, allowing resources to be created, updated, and destroyed through configuration files.
+
+### Terraform commands
+
+Initialize Terraform:
+
+```bash
+terraform init
+```
+
+Validate the configuration:
+
+```bash
+terraform validate
+```
+
+Preview infrastructure changes:
+
+```bash
+terraform plan
+```
+
+Create the infrastructure:
+
+```bash
+terraform apply
+```
+
+Destroy the infrastructure:
+
+```bash
+terraform destroy
+```
+
+## CI/CD Pipeline
+
+GitLab CI/CD is used to automate the application workflow.
+
+The pipeline includes the following activities:
+
+1. **Lint:** Check code quality for the frontend and backend.
+2. **Test:** Run frontend and backend tests.
+3. **Build:** Build Docker images for the application services.
+4. **Push:** Publish Docker images to GitLab Container Registry.
+
+Docker images are tagged with the corresponding Git commit SHA to identify the version being deployed.
+
+Example:
+
+```text
+registry.gitlab.com/<namespace>/<project>/backend:<commit-sha>
+
+registry.gitlab.com/<namespace>/<project>/frontend:<commit-sha>
+```
+
+## Application Deployment
+
+The application is deployed on an AWS EC2 instance running Amazon Linux 2023.
+
+### Deployment workflow
+
+1. Connect to the EC2 instance through SSH.
+2. Authenticate with GitLab Container Registry.
+3. Pull the required Docker images.
+4. Start the application using Docker Compose.
+5. Verify the health of the containers and API.
+
+Pull the images:
+
+```bash
+docker compose pull
+```
+
+Start the application:
+
+```bash
+docker compose up -d --no-build
+```
+
+Check running containers:
+
+```bash
+docker compose ps
+```
+
+Check application logs:
+
+```bash
+docker compose logs -f
+```
+
+### Health check
+
+The backend exposes the following endpoint:
+
+```text
+/api/health
+```
+
+It verifies API availability and database connectivity.
+
+A successful response looks like:
+
+```json
+{
+  "status": "ok",
+  "database": "connected",
+  "message": "API accessible"
+}
+```
+
+The application was successfully deployed and tested through its public HTTP endpoint.
+
+## Getting Started
+
+### Prerequisites
+
+Make sure you have installed:
+
+- Git
+- Docker
+- Docker Compose
+- Node.js and npm
+- Terraform
+- AWS CLI
+
+### Clone the repository
+
+```bash
+git clone https://github.com/<your-username>/<your-repository>.git
+cd TaskFlow
+```
+
+### Configure environment variables
+
+Create a `.env` file in the project root.
+
+Example:
+
+```dotenv
+DB_ROOT_PASSWORD=your_root_password
+DB_USER=taskflow_app
+DB_PASSWORD=your_database_password
+DB_NAME=task_manager
+WEB_PORT=8080
+```
+
+Use your own secure credentials. Never commit the `.env` file.
+
+### Start the application
+
+```bash
+docker compose up -d --build
+```
+
+Access the application at:
+
+```text
+http://localhost:8080
+```
+
+## Environment Variables
+
+| Variable | Description |
+|---|---|
+| `DB_ROOT_PASSWORD` | MySQL root password |
+| `DB_USER` | Application database username |
+| `DB_PASSWORD` | Application database password |
+| `DB_NAME` | Database name |
+| `WEB_PORT` | Host port exposed by Nginx |
+
+## Security Considerations
+
+- Database credentials are stored in environment variables.
+- The production `.env` file is not committed to Git.
+- SSH access is used to connect to the EC2 instance.
+- Database and backend services are not directly exposed to the public internet.
+- Nginx is the public entry point for HTTP traffic.
+- GitLab Deploy Token with `read_registry` permission is used to pull private container images.
+
+## Cleanup
+
+AWS resources can generate charges while they are running.
+
+To avoid unnecessary costs after testing, destroy the infrastructure:
+
+```bash
+terraform destroy
+```
+
+Always verify that no billable resources remain in your AWS account.
+
+**Note:** Destroying the infrastructure removes the provisioned AWS resources. Back up any important application data before doing so.
+
+## What I Learned
+
+Through this project, I gained practical experience with:
+
+- Designing and provisioning AWS infrastructure with Terraform.
+- Understanding VPC networking, subnets, routing, and gateways.
+- Managing cloud resources through Infrastructure as Code.
+- Containerizing multi-service applications with Docker.
+- Managing container communication with Docker Compose.
+- Building and publishing Docker images through GitLab CI/CD.
+- Deploying a full-stack application on an AWS EC2 instance.
+- Troubleshooting networking, container, and database connectivity issues.
+
+---
+
+**Project:** TaskFlow – DevOps & AWS Deployment  
+**Focus:** Cloud Computing | DevOps | Infrastructure as Code | CI/CD | Containerization
+**Author:** OUFIK Maroua
